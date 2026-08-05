@@ -25,8 +25,13 @@ brew install wget
 brew install git
 brew install git-lfs
 
-# Batch completion
-brew install bash-completion
+# Bash 5 + completion. bash-completion@2 requires bash >= 4.1, and macOS ships
+# 3.2.57, so the modern bash is a hard prerequisite rather than a nicety.
+# Remember to make it the login shell:
+#   sudo sh -c "echo $(brew --prefix)/bin/bash >> /etc/shells"
+#   chsh -s $(brew --prefix)/bin/bash
+brew install bash
+brew install bash-completion@2
 
 # Htop
 brew install htop
