@@ -56,3 +56,19 @@ Just load the `iTerm2Settings.json` into Iterm2.
 ## Setup VSCode
 
 Just turn on the `Settings Sync` on VSCode with Github auth.
+
+## Setup Claude Code status line
+
+`configure_dotfiles.sh` symlinks `claude/statusline-command.sh` to `~/.claude/statusline-command.sh`.
+Then add this to `~/.claude/settings.json`:
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "bash ~/.claude/statusline-command.sh"
+  }
+}
+```
+
+It shows: model + effort level, git branch (with dirty marker), session usage (with time until reset), weekly usage, and context window fill. Requires `jq`.

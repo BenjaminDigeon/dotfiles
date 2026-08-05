@@ -9,3 +9,8 @@ for name in .{bash_prompt,exports,aliases,functions,bashrc,bash_profile,gitignor
   echo "-----> Symlinking $source to $target"
   ln -s "$source" "$target"
 done
+
+# Claude Code status line script
+mkdir -p "$HOME/.claude"
+echo "-----> Symlinking $PWD/claude/statusline-command.sh to $HOME/.claude/statusline-command.sh"
+ln -s "$PWD/claude/statusline-command.sh" "$HOME/.claude/statusline-command.sh"
