@@ -30,10 +30,31 @@ Link dotfiles to `~`
 
 ## Configure Git
 
+`configure_dotfiles.sh` symlinks `.gitconfig`, which already sets the excludes file,
+editor, LFS filters and SSH commit signing. Two steps can't be version controlled:
+
+**1. Rebuild the allowed signers file.** Derived from the SSH key, so it lives in
+`~/.ssh` rather than in this repo. Without it commits still sign, but local
+verification reports "No principal matched", which looks like broken signing.
+
 ```bash
-git config --global core.excludesfile ~/.gitignore_global
-git config --global core.editor "code --wait"
+printf '%s namespaces="git" %s\n' \
+  "$(git config --get user.email)" \
+  "$(awk '{print $1, $2}' ~/.ssh/id_ed25519.pub)" > ~/.ssh/allowed_signers
 ```
+
+**2. Register the key as a signing key** — an authentication key does not sign, so
+the same public key must be uploaded a second time with type `signing`.
+
+```bash
+gh auth refresh -s admin:ssh_signing_key   # default token scope is auth keys only
+gh ssh-key add ~/.ssh/id_ed25519.pub --type signing
+```
+
+For GitLab, add the key at `gitlab.com/-/user_settings/ssh_keys` with usage type
+*Signing* (or *Authentication & Signing*).
+
+Verify with `git log --show-signature -1` — expect `G` from `git log --format=%G?`.
 
 ## Change MacOS Machine Name
 
@@ -45,8 +66,12 @@ scutil --set HostName "MACHINE-NAME.local"
 
 ## Change MacOS Default Shell
 
+Use the Homebrew bash, not `/bin/bash`. macOS ships bash 3.2.57, and
+`bash-completion@2` needs >= 4.1, so Apple's bash silently gets no completions.
+
 ```bash
-chsh -s /bin/bash
+sudo sh -c "echo $(brew --prefix)/bin/bash >> /etc/shells"
+chsh -s "$(brew --prefix)/bin/bash"
 ```
 
 ## Setup Iterm
