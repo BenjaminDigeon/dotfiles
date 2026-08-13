@@ -18,3 +18,4 @@ docker-compose.override.yaml
 
 # Dot env files
 .env
+**/.claude/settings.local.json

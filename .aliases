@@ -1,9 +1,9 @@
 #!/bin/bash
 
 # Custom ls
-# Use exa(https://github.com/ogham/exa) if present
-if hash exa 2>/dev/null; then
-  alias ls="exa -al"
+# Use eza(https://github.com/eza-community/eza) if present
+if hash eza 2>/dev/null; then
+  alias ls="eza -al"
 else
   alias ls="ls -aGl"
 fi
