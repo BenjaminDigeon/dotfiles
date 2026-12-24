@@ -1,10 +1,11 @@
 #!/bin/bash
 
 # Status line command for Claude Code
-# Shows: model - git branch - session usage - weekly usage - context usage
+# Shows: remote control - model - git branch - session usage - weekly usage - context usage
 
 input=$(cat)
 cwd=$(echo "$input" | jq -r '.cwd')
+session_id=$(echo "$input" | jq -r '.session_id // empty')
 model=$(echo "$input" | jq -r '.model.display_name // empty')
 # Drop any trailing parenthetical qualifier, e.g. "Opus 5 (1M context)" -> "Opus 5"
 model="${model%% (*}"
@@ -50,6 +51,7 @@ if tput setaf 1 &>/dev/null; then
   PURPLE=$(tput setaf 141)
   CYAN=$(tput setaf 45)
   WHITE=$(tput setaf 7)
+  GREEN=$(tput setaf 2)
   RESET=$(tput sgr0)
 else
   MAGENTA="\033[2;31m"
@@ -57,7 +59,27 @@ else
   PURPLE="\033[2;35m"
   CYAN="\033[2;36m"
   WHITE="\033[2;37m"
+  GREEN="\033[2;32m"
   RESET="\033[0m"
+fi
+
+# Remote control marker, shown only while remote control is on.
+# The marker is a link (OSC 8) to the session on claude.ai.
+# The input JSON has no field for this state. Claude Code keeps one state file
+# for each process, and the file has a bridgeSessionId while remote control is on.
+# The format of this file is not documented, so each failure shows no marker.
+remote_info=""
+if [ -n "$session_id" ]; then
+  while IFS= read -r state_file; do
+    read -r pid bridge_id < <(jq -r --arg id "$session_id" \
+      'select(.sessionId == $id and (.bridgeSessionId // "") != "") | "\(.pid) \(.bridgeSessionId)"' \
+      "$state_file" 2>/dev/null)
+    # A process that crashed can leave its state file behind
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+      remote_info="${GREEN}"$'\e]8;;'"https://claude.ai/code/${bridge_id}"$'\a'"/rc"$'\e]8;;\a'"${RESET}"
+      break
+    fi
+  done < <(grep -lF "$session_id" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/sessions/*.json 2>/dev/null)
 fi
 
 # Model, with the reasoning effort level appended when the model exposes one
@@ -111,7 +133,7 @@ context_info=""
 
 # Join non-empty segments with " - "
 output=""
-for seg in "$model_info" "$git_branch" "$session_info" "$weekly_info" "$context_info"; do
+for seg in "$remote_info" "$model_info" "$git_branch" "$session_info" "$weekly_info" "$context_info"; do
   [ -z "$seg" ] && continue
   if [ -z "$output" ]; then
     output="$seg"
